@@ -116,8 +116,6 @@ CI configuration lives in `.github/workflows/ci.yml` and SonarQube configuration
 - [DSA.md](DSA.md)
 - [THREATS.md](THREATS.md)
 - [DECISIONS.md](DECISIONS.md) — key choices + AI mistakes we corrected
-- [cursor-chat-history.md](cursor-chat-history.md) — Cursor chat export (09:10–10:27 IST)
-- [AI_HISTORY.md](AI_HISTORY.md) — short index into the chat export
 
 ## Known limitations
 
