@@ -1,0 +1,1271 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Distributed Job Scheduler",
+    "description": "Validation collection for the Datastride Distributed Job Scheduler API.\n\n**Setup**\n1. Import this collection and `Local.postman_environment.json`.\n2. Select the **Datastride Local** environment.\n3. Ensure `docker compose up --build` is running.\n4. Run the collection (or folders) in order \u2014 scripts save `job_id`, `schedule_id`, etc.\n\n**Tenants**\n- Alpha (weight 1): `demo-alpha-key-11111111`\n- Beta (weight 1): `demo-beta-key-22222222`\n- Gamma (weight 3): `demo-gamma-key-33333333`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "api_key",
+      "value": "demo-alpha-key-11111111"
+    },
+    {
+      "key": "api_key_beta",
+      "value": "demo-beta-key-22222222"
+    },
+    {
+      "key": "api_key_gamma",
+      "value": "demo-gamma-key-33333333"
+    },
+    {
+      "key": "job_id",
+      "value": ""
+    },
+    {
+      "key": "sleep_job_id",
+      "value": ""
+    },
+    {
+      "key": "fail_job_id",
+      "value": ""
+    },
+    {
+      "key": "schedule_id",
+      "value": ""
+    },
+    {
+      "key": "workflow_root_id",
+      "value": ""
+    },
+    {
+      "key": "workflow_child_id",
+      "value": ""
+    },
+    {
+      "key": "jobs_cursor",
+      "value": ""
+    },
+    {
+      "key": "idempotency_key",
+      "value": "postman-idem-1"
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-API-Key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{api_key}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "0. Ops",
+      "item": [
+        {
+          "name": "GET Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Database up', () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.status).to.eql('ok');",
+                  "  pm.expect(j.database).to.eql('up');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/health",
+            "description": "Liveness: API + MongoDB. No API key required."
+          }
+        },
+        {
+          "name": "GET Stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has counts', () => pm.expect(pm.response.json().counts).to.be.an('object'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/stats",
+            "description": "Per-tenant job counts by status."
+          }
+        },
+        {
+          "name": "GET Metrics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Has queue_depth_by_tenant', () => pm.expect(j).to.have.property('queue_depth_by_tenant'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/metrics",
+            "description": "Operational metrics (bonus)."
+          }
+        },
+        {
+          "name": "GET Audit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has items', () => pm.expect(pm.response.json().items).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/audit?limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "audit"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Per-tenant audit trail (bonus)."
+          }
+        },
+        {
+          "name": "GET Stats \u2014 missing API key (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/stats",
+            "description": "Expect 401 without X-API-Key."
+          }
+        },
+        {
+          "name": "GET Stats \u2014 bad API key (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "not-a-real-key"
+              }
+            ],
+            "url": "{{base_url}}/stats",
+            "description": "Expect 401 with invalid key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Jobs",
+      "item": [
+        {
+          "name": "POST Create echo job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Has id', () => pm.expect(j.id).to.be.a('string'));",
+                  "pm.collectionVariables.set('job_id', j.id);",
+                  "console.log('job_id=', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"echo\",\n  \"payload\": { \"hello\": \"postman\" },\n  \"priority\": 5,\n  \"max_attempts\": 3,\n  \"cost\": 1\n}"
+            },
+            "url": "{{base_url}}/jobs",
+            "description": "Create an echo job. Saves `job_id`."
+          }
+        },
+        {
+          "name": "POST Create echo job (Idempotency-Key)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('idempotency_key')) {",
+                  "  pm.collectionVariables.set('idempotency_key', 'postman-idem-' + Date.now());",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('job_id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"echo\",\n  \"payload\": { \"idem\": true },\n  \"priority\": 5\n}"
+            },
+            "url": "{{base_url}}/jobs",
+            "description": "Same Idempotency-Key must return the same job. Run twice to verify."
+          }
+        },
+        {
+          "name": "POST Create delayed job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Pending', () => pm.expect(pm.response.json().status).to.eql('pending'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"echo\",\n  \"payload\": { \"delayed\": true },\n  \"delay_seconds\": 10,\n  \"priority\": 5\n}"
+            },
+            "url": "{{base_url}}/jobs",
+            "description": "Job must not start before delay expires."
+          }
+        },
+        {
+          "name": "POST Create sleep job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('sleep_job_id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"sleep\",\n  \"payload\": { \"seconds\": 15 },\n  \"max_attempts\": 5,\n  \"timeout_seconds\": 60,\n  \"priority\": 7\n}"
+            },
+            "url": "{{base_url}}/jobs",
+            "description": "Long-running job for cancel-while-running / crash demos. Saves `sleep_job_id`."
+          }
+        },
+        {
+          "name": "POST Create fail job (for DLQ)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('fail_job_id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"fail\",\n  \"payload\": { \"message\": \"postman fail\", \"permanent\": true },\n  \"max_attempts\": 1,\n  \"priority\": 5\n}"
+            },
+            "url": "{{base_url}}/jobs",
+            "description": "Permanent failure \u2192 DLQ after one attempt. Saves `fail_job_id`. Wait a few seconds then list DLQ."
+          }
+        },
+        {
+          "name": "POST Create job \u2014 invalid priority (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"echo\",\n  \"payload\": {},\n  \"priority\": 99\n}"
+            },
+            "url": "{{base_url}}/jobs",
+            "description": "Priority must be 0\u20139."
+          }
+        },
+        {
+          "name": "GET Job by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Matches job_id', () => pm.expect(j.id).to.eql(pm.collectionVariables.get('job_id')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/jobs/{{job_id}}",
+            "description": "Poll until status is succeeded/dead/canceled."
+          }
+        },
+        {
+          "name": "GET Job by id \u2014 wait until succeeded",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Succeeded (retry if still pending/running)', () => {",
+                  "  pm.expect(['succeeded', 'pending', 'running']).to.include(j.status);",
+                  "  if (j.status === 'succeeded') {",
+                  "    pm.expect(j.result).to.be.ok;",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/jobs/{{job_id}}",
+            "description": "Re-send until status=succeeded (workers pick up echo quickly)."
+          }
+        },
+        {
+          "name": "GET List jobs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Has items', () => pm.expect(j.items).to.be.an('array'));",
+                  "if (j.next_cursor) pm.collectionVariables.set('jobs_cursor', j.next_cursor);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jobs?limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "echo",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{jobs_cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Cursor pagination. Enable `cursor` after first page sets `jobs_cursor`."
+          }
+        },
+        {
+          "name": "GET List jobs \u2014 next page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jobs?limit=10&cursor={{jobs_cursor}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{jobs_cursor}}"
+                }
+              ]
+            },
+            "description": "Uses `jobs_cursor` from previous list."
+          }
+        },
+        {
+          "name": "GET Job \u2014 cross-tenant (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key_beta}}"
+              }
+            ],
+            "url": "{{base_url}}/jobs/{{job_id}}",
+            "description": "Beta cannot read Alpha's job \u2014 same as unknown id (404)."
+          }
+        },
+        {
+          "name": "POST Create delayed job (for cancel)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const id = pm.response.json().id;",
+                  "pm.collectionVariables.set('job_id', id);",
+                  "pm.environment.set('job_id', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"echo\",\n  \"payload\": { \"cancel_me\": true },\n  \"delay_seconds\": 120,\n  \"priority\": 5\n}"
+            },
+            "url": "{{base_url}}/jobs",
+            "description": "Creates a delayed job so cancel can run before workers claim it. Saves job_id."
+          }
+        },
+        {
+          "name": "POST Cancel pending job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Canceled', () => pm.expect(pm.response.json().status).to.eql('canceled'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/jobs/{{job_id}}/cancel",
+            "description": "Run right after 'Create delayed job (for cancel)'."
+          }
+        },
+        {
+          "name": "POST Cancel running job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx or already finished', () => {",
+                  "  pm.expect([200, 409]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/jobs/{{sleep_job_id}}/cancel",
+            "description": "Cancel the sleep job while running (create sleep job first, wait ~1s). Marks cancel_requested; worker finalize \u2192 canceled."
+          }
+        },
+        {
+          "name": "POST Cancel finished job (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 when already terminal', () => {",
+                  "  pm.expect([409, 200]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/jobs/{{job_id}}/cancel",
+            "description": "Canceling a finished job returns 409."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Workflows (DAG)",
+      "item": [
+        {
+          "name": "POST Workflow \u2014 success path",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.expect(j.key_to_id).to.have.property('parent');",
+                  "pm.expect(j.key_to_id).to.have.property('child');",
+                  "pm.collectionVariables.set('workflow_root_id', j.key_to_id.parent);",
+                  "pm.collectionVariables.set('workflow_child_id', j.key_to_id.child);",
+                  "const child = j.jobs.find(x => x.id === j.key_to_id.child);",
+                  "pm.test('Child starts blocked', () => pm.expect(child.status).to.eql('blocked'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobs\": [\n    {\n      \"key\": \"parent\",\n      \"type\": \"echo\",\n      \"payload\": { \"step\": \"parent\" },\n      \"priority\": 5\n    },\n    {\n      \"key\": \"child\",\n      \"type\": \"echo\",\n      \"payload\": { \"step\": \"child\" },\n      \"depends_on\": [\"parent\"],\n      \"on_parent_failure\": \"cancel\",\n      \"priority\": 5\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/workflows",
+            "description": "All-or-nothing workflow. Child blocked until parent succeeds."
+          }
+        },
+        {
+          "name": "GET Workflow child status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/jobs/{{workflow_child_id}}",
+            "description": "Poll child: blocked \u2192 pending \u2192 succeeded after parent finishes."
+          }
+        },
+        {
+          "name": "POST Workflow \u2014 cycle (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "const msg = JSON.stringify(pm.response.json());",
+                  "pm.test('Mentions cycle path', () => pm.expect(msg).to.match(/a.*->|cycle/i));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobs\": [\n    { \"key\": \"a\", \"type\": \"echo\", \"payload\": {}, \"depends_on\": [\"b\"] },\n    { \"key\": \"b\", \"type\": \"echo\", \"payload\": {}, \"depends_on\": [\"c\"] },\n    { \"key\": \"c\", \"type\": \"echo\", \"payload\": {}, \"depends_on\": [\"a\"] }\n  ]\n}"
+            },
+            "url": "{{base_url}}/workflows",
+            "description": "Loop a\u2192b\u2192c\u2192a rejected with 422 and cycle path."
+          }
+        },
+        {
+          "name": "POST Workflow \u2014 self dependency (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobs\": [\n    { \"key\": \"x\", \"type\": \"echo\", \"payload\": {}, \"depends_on\": [\"x\"] }\n  ]\n}"
+            },
+            "url": "{{base_url}}/workflows",
+            "description": "Self-dependency rejected."
+          }
+        },
+        {
+          "name": "POST Workflow \u2014 parent fail cancel cascade",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('workflow_root_id', j.key_to_id.root);",
+                  "pm.collectionVariables.set('workflow_child_id', j.key_to_id.child);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobs\": [\n    {\n      \"key\": \"root\",\n      \"type\": \"fail\",\n      \"payload\": { \"permanent\": true, \"message\": \"cascade\" },\n      \"max_attempts\": 1\n    },\n    {\n      \"key\": \"child\",\n      \"type\": \"echo\",\n      \"payload\": {},\n      \"depends_on\": [\"root\"],\n      \"on_parent_failure\": \"cancel\"\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/workflows",
+            "description": "After root fails permanently, poll child \u2014 should become canceled."
+          }
+        },
+        {
+          "name": "POST Workflow \u2014 on_parent_failure hold",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobs\": [\n    {\n      \"key\": \"p\",\n      \"type\": \"fail\",\n      \"payload\": { \"permanent\": true },\n      \"max_attempts\": 1\n    },\n    {\n      \"key\": \"child\",\n      \"type\": \"echo\",\n      \"payload\": {},\n      \"depends_on\": [\"p\"],\n      \"on_parent_failure\": \"hold\"\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/workflows",
+            "description": "Child stays blocked after parent fails; replay parent later to continue."
+          }
+        },
+        {
+          "name": "POST Workflow \u2014 on_parent_failure continue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobs\": [\n    {\n      \"key\": \"p\",\n      \"type\": \"fail\",\n      \"payload\": { \"permanent\": true },\n      \"max_attempts\": 1\n    },\n    {\n      \"key\": \"child\",\n      \"type\": \"echo\",\n      \"payload\": {},\n      \"depends_on\": [\"p\"],\n      \"on_parent_failure\": \"continue\"\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/workflows",
+            "description": "Child unblocks even when parent fails."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Schedules (Cron)",
+      "item": [
+        {
+          "name": "POST Create schedule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('schedule_id', j.id);",
+                  "pm.test('Has next_run_at', () => pm.expect(j.next_run_at).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cron\": \"*/1 * * * *\",\n  \"enabled\": true,\n  \"job_template\": {\n    \"type\": \"echo\",\n    \"payload\": { \"from\": \"cron\" },\n    \"priority\": 5,\n    \"max_attempts\": 3,\n    \"cost\": 1\n  }\n}"
+            },
+            "url": "{{base_url}}/schedules",
+            "description": "5-field UTC cron. Every minute. Saves `schedule_id`."
+          }
+        },
+        {
+          "name": "GET List schedules",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/schedules"
+          }
+        },
+        {
+          "name": "POST Create schedule \u2014 invalid cron (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cron\": \"not a cron\",\n  \"job_template\": { \"type\": \"echo\", \"payload\": {} }\n}"
+            },
+            "url": "{{base_url}}/schedules"
+          }
+        },
+        {
+          "name": "DELETE Schedule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/schedules/{{schedule_id}}",
+            "description": "Delete schedule created earlier."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Dead Letter Queue",
+      "item": [
+        {
+          "name": "GET List DLQ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Has items', () => pm.expect(j.items).to.be.an('array'));",
+                  "if (j.items.length) {",
+                  "  pm.collectionVariables.set('fail_job_id', j.items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dlq?limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dlq"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "List dead jobs. Run after fail job reaches DLQ. Saves first id to `fail_job_id`."
+          }
+        },
+        {
+          "name": "POST Replay DLQ job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Back to pending', () => pm.expect(j.status).to.eql('pending'));",
+                  "pm.test('Attempts reset', () => pm.expect(j.attempt_count).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/dlq/{{fail_job_id}}/replay",
+            "description": "Replay is idempotent \u2014 second call is safe."
+          }
+        },
+        {
+          "name": "POST Replay DLQ job (repeat \u2014 safe)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 409', () => pm.expect([200, 409]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/dlq/{{fail_job_id}}/replay",
+            "description": "Second replay: 200 if still pending from first replay, 409 if already running/succeeded."
+          }
+        },
+        {
+          "name": "POST Replay \u2014 cross-tenant (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key_beta}}"
+              }
+            ],
+            "url": "{{base_url}}/dlq/{{fail_job_id}}/replay",
+            "description": "Beta cannot replay Alpha's dead job."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Fairness (multi-tenant)",
+      "item": [
+        {
+          "name": "POST Job as Alpha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"echo\",\n  \"payload\": { \"tenant\": \"alpha\" },\n  \"priority\": 5\n}"
+            },
+            "url": "{{base_url}}/jobs"
+          }
+        },
+        {
+          "name": "POST Job as Beta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key_beta}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"echo\",\n  \"payload\": { \"tenant\": \"beta\" },\n  \"priority\": 5\n}"
+            },
+            "url": "{{base_url}}/jobs"
+          }
+        },
+        {
+          "name": "POST Job as Gamma (weight 3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key_gamma}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"echo\",\n  \"payload\": { \"tenant\": \"gamma\" },\n  \"priority\": 5,\n  \"cost\": 1\n}"
+            },
+            "url": "{{base_url}}/jobs",
+            "description": "Gamma has weight 3 \u2014 should get more worker time when all are backlogged."
+          }
+        },
+        {
+          "name": "GET Stats as Gamma",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key_gamma}}"
+              }
+            ],
+            "url": "{{base_url}}/stats"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.env
+*.md
+!README.md
+docs
+scripts
+agent-transcripts
+.cursor
+.DS_Store
+Backend Assessment*

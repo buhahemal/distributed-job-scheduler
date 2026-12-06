@@ -1,0 +1,113 @@
+services:
+  mongo:
+    image: mongo:7
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: >
+        mongosh --quiet --eval "try { rs.status().ok } catch(e) { rs.initiate({_id:'rs0', members:[{_id:0, host:'mongo:27017'}]}).ok }"
+      interval: 3s
+      timeout: 10s
+      retries: 30
+      start_period: 5s
+
+  seed:
+    build: .
+    command: ["datastride-seed"]
+    env_file:
+      - .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0&directConnection=true
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0&directConnection=true
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  worker-1:
+    build: .
+    command: ["datastride-worker"]
+    env_file:
+      - .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0&directConnection=true
+      WORKER_ID: worker-1
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+  worker-2:
+    build: .
+    command: ["datastride-worker"]
+    env_file:
+      - .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0&directConnection=true
+      WORKER_ID: worker-2
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+  worker-3:
+    build: .
+    command: ["datastride-worker"]
+    env_file:
+      - .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0&directConnection=true
+      WORKER_ID: worker-3
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    profiles: ["test"]
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0&directConnection=true
+      MONGO_DB: datastride_test
+      LEASE_SECONDS: "0.3"
+      HEARTBEAT_SECONDS: "0.1"
+      RETRY_BASE_SECONDS: "0.1"
+      RETRY_CAP_SECONDS: "2"
+      POLL_MIN_MS: "10"
+      POLL_MAX_MS: "30"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ./:/app
+
+volumes:
+  mongo_data:

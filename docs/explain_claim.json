@@ -1,0 +1,1106 @@
+{
+  "explainVersion": "1",
+  "queryPlanner": {
+    "namespace": "datastride.jobs",
+    "indexFilterSet": false,
+    "parsedQuery": {
+      "$and": [
+        {
+          "is_claimable": {
+            "$eq": true
+          }
+        },
+        {
+          "tenant_id": {
+            "$eq": "tenant-alpha"
+          }
+        },
+        {
+          "claimable_at": {
+            "$lte": "2026-12-06 04:16:52.510000"
+          }
+        }
+      ]
+    },
+    "queryHash": "CFE75188",
+    "planCacheKey": "D1F7A1CC",
+    "optimizationTimeMillis": 0,
+    "maxIndexedOrSolutionsReached": false,
+    "maxIndexedAndSolutionsReached": false,
+    "maxScansToExplodeReached": false,
+    "winningPlan": {
+      "stage": "FETCH",
+      "inputStage": {
+        "stage": "IXSCAN",
+        "keyPattern": {
+          "tenant_id": 1,
+          "is_claimable": 1,
+          "priority": -1,
+          "claimable_at": 1,
+          "created_at": 1
+        },
+        "indexName": "idx_jobs_claim",
+        "isMultiKey": false,
+        "multiKeyPaths": {
+          "tenant_id": [],
+          "is_claimable": [],
+          "priority": [],
+          "claimable_at": [],
+          "created_at": []
+        },
+        "isUnique": false,
+        "isSparse": false,
+        "isPartial": false,
+        "indexVersion": 2,
+        "direction": "forward",
+        "indexBounds": {
+          "tenant_id": [
+            "[\"tenant-alpha\", \"tenant-alpha\"]"
+          ],
+          "is_claimable": [
+            "[true, true]"
+          ],
+          "priority": [
+            "[MaxKey, MinKey]"
+          ],
+          "claimable_at": [
+            "[new Date(-9223372036854775808), new Date(1796530612510)]"
+          ],
+          "created_at": [
+            "[MinKey, MaxKey]"
+          ]
+        }
+      }
+    },
+    "rejectedPlans": [
+      {
+        "stage": "SORT",
+        "sortPattern": {
+          "priority": -1,
+          "claimable_at": 1,
+          "created_at": 1
+        },
+        "memLimit": 104857600,
+        "type": "simple",
+        "inputStage": {
+          "stage": "FETCH",
+          "filter": {
+            "$and": [
+              {
+                "claimable_at": {
+                  "$lte": "2026-12-06 04:16:52.510000"
+                }
+              },
+              {
+                "is_claimable": {
+                  "$eq": true
+                }
+              }
+            ]
+          },
+          "inputStage": {
+            "stage": "IXSCAN",
+            "keyPattern": {
+              "tenant_id": 1,
+              "depends_on": 1
+            },
+            "indexName": "idx_jobs_tenant_depends_on",
+            "isMultiKey": true,
+            "multiKeyPaths": {
+              "tenant_id": [],
+              "depends_on": [
+                "depends_on"
+              ]
+            },
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": 2,
+            "direction": "forward",
+            "indexBounds": {
+              "tenant_id": [
+                "[\"tenant-alpha\", \"tenant-alpha\"]"
+              ],
+              "depends_on": [
+                "[MinKey, MaxKey]"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "stage": "SORT",
+        "sortPattern": {
+          "priority": -1,
+          "claimable_at": 1,
+          "created_at": 1
+        },
+        "memLimit": 104857600,
+        "type": "simple",
+        "inputStage": {
+          "stage": "FETCH",
+          "filter": {
+            "$and": [
+              {
+                "claimable_at": {
+                  "$lte": "2026-12-06 04:16:52.510000"
+                }
+              },
+              {
+                "is_claimable": {
+                  "$eq": true
+                }
+              }
+            ]
+          },
+          "inputStage": {
+            "stage": "IXSCAN",
+            "keyPattern": {
+              "tenant_id": 1,
+              "status": 1,
+              "type": 1,
+              "created_at": -1,
+              "_id": -1
+            },
+            "indexName": "idx_jobs_tenant_cursor",
+            "isMultiKey": false,
+            "multiKeyPaths": {
+              "tenant_id": [],
+              "status": [],
+              "type": [],
+              "created_at": [],
+              "_id": []
+            },
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": 2,
+            "direction": "forward",
+            "indexBounds": {
+              "tenant_id": [
+                "[\"tenant-alpha\", \"tenant-alpha\"]"
+              ],
+              "status": [
+                "[MinKey, MaxKey]"
+              ],
+              "type": [
+                "[MinKey, MaxKey]"
+              ],
+              "created_at": [
+                "[MaxKey, MinKey]"
+              ],
+              "_id": [
+                "[MaxKey, MinKey]"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "stage": "SORT",
+        "sortPattern": {
+          "priority": -1,
+          "claimable_at": 1,
+          "created_at": 1
+        },
+        "memLimit": 104857600,
+        "type": "simple",
+        "inputStage": {
+          "stage": "FETCH",
+          "filter": {
+            "$and": [
+              {
+                "claimable_at": {
+                  "$lte": "2026-12-06 04:16:52.510000"
+                }
+              },
+              {
+                "is_claimable": {
+                  "$eq": true
+                }
+              }
+            ]
+          },
+          "inputStage": {
+            "stage": "IXSCAN",
+            "keyPattern": {
+              "tenant_id": 1,
+              "created_at": -1,
+              "_id": -1
+            },
+            "indexName": "idx_jobs_tenant_created",
+            "isMultiKey": false,
+            "multiKeyPaths": {
+              "tenant_id": [],
+              "created_at": [],
+              "_id": []
+            },
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": 2,
+            "direction": "forward",
+            "indexBounds": {
+              "tenant_id": [
+                "[\"tenant-alpha\", \"tenant-alpha\"]"
+              ],
+              "created_at": [
+                "[MaxKey, MinKey]"
+              ],
+              "_id": [
+                "[MaxKey, MinKey]"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "stage": "SORT",
+        "sortPattern": {
+          "priority": -1,
+          "claimable_at": 1,
+          "created_at": 1
+        },
+        "memLimit": 104857600,
+        "type": "simple",
+        "inputStage": {
+          "stage": "FETCH",
+          "filter": {
+            "$and": [
+              {
+                "claimable_at": {
+                  "$lte": "2026-12-06 04:16:52.510000"
+                }
+              },
+              {
+                "is_claimable": {
+                  "$eq": true
+                }
+              }
+            ]
+          },
+          "inputStage": {
+            "stage": "IXSCAN",
+            "keyPattern": {
+              "tenant_id": 1,
+              "status": 1,
+              "created_at": -1,
+              "_id": -1
+            },
+            "indexName": "idx_jobs_tenant_status_created",
+            "isMultiKey": false,
+            "multiKeyPaths": {
+              "tenant_id": [],
+              "status": [],
+              "created_at": [],
+              "_id": []
+            },
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": 2,
+            "direction": "forward",
+            "indexBounds": {
+              "tenant_id": [
+                "[\"tenant-alpha\", \"tenant-alpha\"]"
+              ],
+              "status": [
+                "[MinKey, MaxKey]"
+              ],
+              "created_at": [
+                "[MaxKey, MinKey]"
+              ],
+              "_id": [
+                "[MaxKey, MinKey]"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "stage": "SORT",
+        "sortPattern": {
+          "priority": -1,
+          "claimable_at": 1,
+          "created_at": 1
+        },
+        "memLimit": 104857600,
+        "type": "simple",
+        "inputStage": {
+          "stage": "FETCH",
+          "filter": {
+            "$and": [
+              {
+                "claimable_at": {
+                  "$lte": "2026-12-06 04:16:52.510000"
+                }
+              },
+              {
+                "is_claimable": {
+                  "$eq": true
+                }
+              }
+            ]
+          },
+          "inputStage": {
+            "stage": "IXSCAN",
+            "keyPattern": {
+              "tenant_id": 1,
+              "type": 1,
+              "created_at": -1,
+              "_id": -1
+            },
+            "indexName": "idx_jobs_tenant_type_created",
+            "isMultiKey": false,
+            "multiKeyPaths": {
+              "tenant_id": [],
+              "type": [],
+              "created_at": [],
+              "_id": []
+            },
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": 2,
+            "direction": "forward",
+            "indexBounds": {
+              "tenant_id": [
+                "[\"tenant-alpha\", \"tenant-alpha\"]"
+              ],
+              "type": [
+                "[MinKey, MaxKey]"
+              ],
+              "created_at": [
+                "[MaxKey, MinKey]"
+              ],
+              "_id": [
+                "[MaxKey, MinKey]"
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "executionStats": {
+    "executionSuccess": true,
+    "nReturned": 1,
+    "executionTimeMillis": 0,
+    "totalKeysExamined": 2,
+    "totalDocsExamined": 1,
+    "executionStages": {
+      "stage": "FETCH",
+      "nReturned": 1,
+      "executionTimeMillisEstimate": 0,
+      "works": 3,
+      "advanced": 1,
+      "needTime": 0,
+      "needYield": 0,
+      "saveState": 0,
+      "restoreState": 0,
+      "isEOF": 1,
+      "docsExamined": 1,
+      "alreadyHasObj": 0,
+      "inputStage": {
+        "stage": "IXSCAN",
+        "nReturned": 1,
+        "executionTimeMillisEstimate": 0,
+        "works": 2,
+        "advanced": 1,
+        "needTime": 0,
+        "needYield": 0,
+        "saveState": 0,
+        "restoreState": 0,
+        "isEOF": 1,
+        "keyPattern": {
+          "tenant_id": 1,
+          "is_claimable": 1,
+          "priority": -1,
+          "claimable_at": 1,
+          "created_at": 1
+        },
+        "indexName": "idx_jobs_claim",
+        "isMultiKey": false,
+        "multiKeyPaths": {
+          "tenant_id": [],
+          "is_claimable": [],
+          "priority": [],
+          "claimable_at": [],
+          "created_at": []
+        },
+        "isUnique": false,
+        "isSparse": false,
+        "isPartial": false,
+        "indexVersion": 2,
+        "direction": "forward",
+        "indexBounds": {
+          "tenant_id": [
+            "[\"tenant-alpha\", \"tenant-alpha\"]"
+          ],
+          "is_claimable": [
+            "[true, true]"
+          ],
+          "priority": [
+            "[MaxKey, MinKey]"
+          ],
+          "claimable_at": [
+            "[new Date(-9223372036854775808), new Date(1796530612510)]"
+          ],
+          "created_at": [
+            "[MinKey, MaxKey]"
+          ]
+        },
+        "keysExamined": 2,
+        "seeks": 1,
+        "dupsTested": 0,
+        "dupsDropped": 0
+      }
+    },
+    "allPlansExecution": [
+      {
+        "nReturned": 1,
+        "executionTimeMillisEstimate": 0,
+        "totalKeysExamined": 2,
+        "totalDocsExamined": 1,
+        "score": 2.5002,
+        "executionStages": {
+          "stage": "FETCH",
+          "nReturned": 1,
+          "executionTimeMillisEstimate": 0,
+          "works": 2,
+          "advanced": 1,
+          "needTime": 0,
+          "needYield": 0,
+          "saveState": 0,
+          "restoreState": 0,
+          "isEOF": 1,
+          "docsExamined": 1,
+          "alreadyHasObj": 0,
+          "inputStage": {
+            "stage": "IXSCAN",
+            "nReturned": 1,
+            "executionTimeMillisEstimate": 0,
+            "works": 2,
+            "advanced": 1,
+            "needTime": 0,
+            "needYield": 0,
+            "saveState": 0,
+            "restoreState": 0,
+            "isEOF": 1,
+            "keyPattern": {
+              "tenant_id": 1,
+              "is_claimable": 1,
+              "priority": -1,
+              "claimable_at": 1,
+              "created_at": 1
+            },
+            "indexName": "idx_jobs_claim",
+            "isMultiKey": false,
+            "multiKeyPaths": {
+              "tenant_id": [],
+              "is_claimable": [],
+              "priority": [],
+              "claimable_at": [],
+              "created_at": []
+            },
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": 2,
+            "direction": "forward",
+            "indexBounds": {
+              "tenant_id": [
+                "[\"tenant-alpha\", \"tenant-alpha\"]"
+              ],
+              "is_claimable": [
+                "[true, true]"
+              ],
+              "priority": [
+                "[MaxKey, MinKey]"
+              ],
+              "claimable_at": [
+                "[new Date(-9223372036854775808), new Date(1796530612510)]"
+              ],
+              "created_at": [
+                "[MinKey, MaxKey]"
+              ]
+            },
+            "keysExamined": 2,
+            "seeks": 1,
+            "dupsTested": 0,
+            "dupsDropped": 0
+          }
+        }
+      },
+      {
+        "nReturned": 0,
+        "executionTimeMillisEstimate": 0,
+        "totalKeysExamined": 2,
+        "totalDocsExamined": 2,
+        "score": 1.0001,
+        "executionStages": {
+          "stage": "SORT",
+          "nReturned": 0,
+          "executionTimeMillisEstimate": 0,
+          "works": 2,
+          "advanced": 0,
+          "needTime": 2,
+          "needYield": 0,
+          "saveState": 1,
+          "restoreState": 0,
+          "isEOF": 0,
+          "sortPattern": {
+            "priority": -1,
+            "claimable_at": 1,
+            "created_at": 1
+          },
+          "memLimit": 104857600,
+          "type": "simple",
+          "totalDataSizeSorted": 0,
+          "usedDisk": false,
+          "spills": 0,
+          "spilledDataStorageSize": 0,
+          "inputStage": {
+            "stage": "FETCH",
+            "filter": {
+              "$and": [
+                {
+                  "claimable_at": {
+                    "$lte": "2026-12-06 04:16:52.510000"
+                  }
+                },
+                {
+                  "is_claimable": {
+                    "$eq": true
+                  }
+                }
+              ]
+            },
+            "nReturned": 1,
+            "executionTimeMillisEstimate": 0,
+            "works": 2,
+            "advanced": 1,
+            "needTime": 1,
+            "needYield": 0,
+            "saveState": 1,
+            "restoreState": 0,
+            "isEOF": 0,
+            "docsExamined": 2,
+            "alreadyHasObj": 0,
+            "inputStage": {
+              "stage": "IXSCAN",
+              "nReturned": 2,
+              "executionTimeMillisEstimate": 0,
+              "works": 2,
+              "advanced": 2,
+              "needTime": 0,
+              "needYield": 0,
+              "saveState": 1,
+              "restoreState": 0,
+              "isEOF": 0,
+              "keyPattern": {
+                "tenant_id": 1,
+                "depends_on": 1
+              },
+              "indexName": "idx_jobs_tenant_depends_on",
+              "isMultiKey": true,
+              "multiKeyPaths": {
+                "tenant_id": [],
+                "depends_on": [
+                  "depends_on"
+                ]
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenant_id": [
+                  "[\"tenant-alpha\", \"tenant-alpha\"]"
+                ],
+                "depends_on": [
+                  "[MinKey, MaxKey]"
+                ]
+              },
+              "keysExamined": 2,
+              "seeks": 1,
+              "dupsTested": 2,
+              "dupsDropped": 0
+            }
+          }
+        }
+      },
+      {
+        "nReturned": 0,
+        "executionTimeMillisEstimate": 0,
+        "totalKeysExamined": 2,
+        "totalDocsExamined": 2,
+        "score": 1.0001,
+        "executionStages": {
+          "stage": "SORT",
+          "nReturned": 0,
+          "executionTimeMillisEstimate": 0,
+          "works": 2,
+          "advanced": 0,
+          "needTime": 2,
+          "needYield": 0,
+          "saveState": 1,
+          "restoreState": 0,
+          "isEOF": 0,
+          "sortPattern": {
+            "priority": -1,
+            "claimable_at": 1,
+            "created_at": 1
+          },
+          "memLimit": 104857600,
+          "type": "simple",
+          "totalDataSizeSorted": 0,
+          "usedDisk": false,
+          "spills": 0,
+          "spilledDataStorageSize": 0,
+          "inputStage": {
+            "stage": "FETCH",
+            "filter": {
+              "$and": [
+                {
+                  "claimable_at": {
+                    "$lte": "2026-12-06 04:16:52.510000"
+                  }
+                },
+                {
+                  "is_claimable": {
+                    "$eq": true
+                  }
+                }
+              ]
+            },
+            "nReturned": 1,
+            "executionTimeMillisEstimate": 0,
+            "works": 2,
+            "advanced": 1,
+            "needTime": 1,
+            "needYield": 0,
+            "saveState": 1,
+            "restoreState": 0,
+            "isEOF": 0,
+            "docsExamined": 2,
+            "alreadyHasObj": 0,
+            "inputStage": {
+              "stage": "IXSCAN",
+              "nReturned": 2,
+              "executionTimeMillisEstimate": 0,
+              "works": 2,
+              "advanced": 2,
+              "needTime": 0,
+              "needYield": 0,
+              "saveState": 1,
+              "restoreState": 0,
+              "isEOF": 0,
+              "keyPattern": {
+                "tenant_id": 1,
+                "status": 1,
+                "type": 1,
+                "created_at": -1,
+                "_id": -1
+              },
+              "indexName": "idx_jobs_tenant_cursor",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenant_id": [],
+                "status": [],
+                "type": [],
+                "created_at": [],
+                "_id": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenant_id": [
+                  "[\"tenant-alpha\", \"tenant-alpha\"]"
+                ],
+                "status": [
+                  "[MinKey, MaxKey]"
+                ],
+                "type": [
+                  "[MinKey, MaxKey]"
+                ],
+                "created_at": [
+                  "[MaxKey, MinKey]"
+                ],
+                "_id": [
+                  "[MaxKey, MinKey]"
+                ]
+              },
+              "keysExamined": 2,
+              "seeks": 1,
+              "dupsTested": 0,
+              "dupsDropped": 0
+            }
+          }
+        }
+      },
+      {
+        "nReturned": 0,
+        "executionTimeMillisEstimate": 0,
+        "totalKeysExamined": 2,
+        "totalDocsExamined": 2,
+        "score": 1.0001,
+        "executionStages": {
+          "stage": "SORT",
+          "nReturned": 0,
+          "executionTimeMillisEstimate": 0,
+          "works": 2,
+          "advanced": 0,
+          "needTime": 2,
+          "needYield": 0,
+          "saveState": 1,
+          "restoreState": 0,
+          "isEOF": 0,
+          "sortPattern": {
+            "priority": -1,
+            "claimable_at": 1,
+            "created_at": 1
+          },
+          "memLimit": 104857600,
+          "type": "simple",
+          "totalDataSizeSorted": 0,
+          "usedDisk": false,
+          "spills": 0,
+          "spilledDataStorageSize": 0,
+          "inputStage": {
+            "stage": "FETCH",
+            "filter": {
+              "$and": [
+                {
+                  "claimable_at": {
+                    "$lte": "2026-12-06 04:16:52.510000"
+                  }
+                },
+                {
+                  "is_claimable": {
+                    "$eq": true
+                  }
+                }
+              ]
+            },
+            "nReturned": 1,
+            "executionTimeMillisEstimate": 0,
+            "works": 2,
+            "advanced": 1,
+            "needTime": 1,
+            "needYield": 0,
+            "saveState": 1,
+            "restoreState": 0,
+            "isEOF": 0,
+            "docsExamined": 2,
+            "alreadyHasObj": 0,
+            "inputStage": {
+              "stage": "IXSCAN",
+              "nReturned": 2,
+              "executionTimeMillisEstimate": 0,
+              "works": 2,
+              "advanced": 2,
+              "needTime": 0,
+              "needYield": 0,
+              "saveState": 1,
+              "restoreState": 0,
+              "isEOF": 0,
+              "keyPattern": {
+                "tenant_id": 1,
+                "created_at": -1,
+                "_id": -1
+              },
+              "indexName": "idx_jobs_tenant_created",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenant_id": [],
+                "created_at": [],
+                "_id": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenant_id": [
+                  "[\"tenant-alpha\", \"tenant-alpha\"]"
+                ],
+                "created_at": [
+                  "[MaxKey, MinKey]"
+                ],
+                "_id": [
+                  "[MaxKey, MinKey]"
+                ]
+              },
+              "keysExamined": 2,
+              "seeks": 1,
+              "dupsTested": 0,
+              "dupsDropped": 0
+            }
+          }
+        }
+      },
+      {
+        "nReturned": 0,
+        "executionTimeMillisEstimate": 0,
+        "totalKeysExamined": 2,
+        "totalDocsExamined": 2,
+        "score": 1.0001,
+        "executionStages": {
+          "stage": "SORT",
+          "nReturned": 0,
+          "executionTimeMillisEstimate": 0,
+          "works": 2,
+          "advanced": 0,
+          "needTime": 2,
+          "needYield": 0,
+          "saveState": 1,
+          "restoreState": 0,
+          "isEOF": 0,
+          "sortPattern": {
+            "priority": -1,
+            "claimable_at": 1,
+            "created_at": 1
+          },
+          "memLimit": 104857600,
+          "type": "simple",
+          "totalDataSizeSorted": 0,
+          "usedDisk": false,
+          "spills": 0,
+          "spilledDataStorageSize": 0,
+          "inputStage": {
+            "stage": "FETCH",
+            "filter": {
+              "$and": [
+                {
+                  "claimable_at": {
+                    "$lte": "2026-12-06 04:16:52.510000"
+                  }
+                },
+                {
+                  "is_claimable": {
+                    "$eq": true
+                  }
+                }
+              ]
+            },
+            "nReturned": 1,
+            "executionTimeMillisEstimate": 0,
+            "works": 2,
+            "advanced": 1,
+            "needTime": 1,
+            "needYield": 0,
+            "saveState": 1,
+            "restoreState": 0,
+            "isEOF": 0,
+            "docsExamined": 2,
+            "alreadyHasObj": 0,
+            "inputStage": {
+              "stage": "IXSCAN",
+              "nReturned": 2,
+              "executionTimeMillisEstimate": 0,
+              "works": 2,
+              "advanced": 2,
+              "needTime": 0,
+              "needYield": 0,
+              "saveState": 1,
+              "restoreState": 0,
+              "isEOF": 0,
+              "keyPattern": {
+                "tenant_id": 1,
+                "status": 1,
+                "created_at": -1,
+                "_id": -1
+              },
+              "indexName": "idx_jobs_tenant_status_created",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenant_id": [],
+                "status": [],
+                "created_at": [],
+                "_id": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenant_id": [
+                  "[\"tenant-alpha\", \"tenant-alpha\"]"
+                ],
+                "status": [
+                  "[MinKey, MaxKey]"
+                ],
+                "created_at": [
+                  "[MaxKey, MinKey]"
+                ],
+                "_id": [
+                  "[MaxKey, MinKey]"
+                ]
+              },
+              "keysExamined": 2,
+              "seeks": 1,
+              "dupsTested": 0,
+              "dupsDropped": 0
+            }
+          }
+        }
+      },
+      {
+        "nReturned": 0,
+        "executionTimeMillisEstimate": 0,
+        "totalKeysExamined": 2,
+        "totalDocsExamined": 2,
+        "score": 1.0001,
+        "executionStages": {
+          "stage": "SORT",
+          "nReturned": 0,
+          "executionTimeMillisEstimate": 0,
+          "works": 2,
+          "advanced": 0,
+          "needTime": 2,
+          "needYield": 0,
+          "saveState": 1,
+          "restoreState": 0,
+          "isEOF": 0,
+          "sortPattern": {
+            "priority": -1,
+            "claimable_at": 1,
+            "created_at": 1
+          },
+          "memLimit": 104857600,
+          "type": "simple",
+          "totalDataSizeSorted": 0,
+          "usedDisk": false,
+          "spills": 0,
+          "spilledDataStorageSize": 0,
+          "inputStage": {
+            "stage": "FETCH",
+            "filter": {
+              "$and": [
+                {
+                  "claimable_at": {
+                    "$lte": "2026-12-06 04:16:52.510000"
+                  }
+                },
+                {
+                  "is_claimable": {
+                    "$eq": true
+                  }
+                }
+              ]
+            },
+            "nReturned": 1,
+            "executionTimeMillisEstimate": 0,
+            "works": 2,
+            "advanced": 1,
+            "needTime": 1,
+            "needYield": 0,
+            "saveState": 1,
+            "restoreState": 0,
+            "isEOF": 0,
+            "docsExamined": 2,
+            "alreadyHasObj": 0,
+            "inputStage": {
+              "stage": "IXSCAN",
+              "nReturned": 2,
+              "executionTimeMillisEstimate": 0,
+              "works": 2,
+              "advanced": 2,
+              "needTime": 0,
+              "needYield": 0,
+              "saveState": 1,
+              "restoreState": 0,
+              "isEOF": 0,
+              "keyPattern": {
+                "tenant_id": 1,
+                "type": 1,
+                "created_at": -1,
+                "_id": -1
+              },
+              "indexName": "idx_jobs_tenant_type_created",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenant_id": [],
+                "type": [],
+                "created_at": [],
+                "_id": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenant_id": [
+                  "[\"tenant-alpha\", \"tenant-alpha\"]"
+                ],
+                "type": [
+                  "[MinKey, MaxKey]"
+                ],
+                "created_at": [
+                  "[MaxKey, MinKey]"
+                ],
+                "_id": [
+                  "[MaxKey, MinKey]"
+                ]
+              },
+              "keysExamined": 2,
+              "seeks": 1,
+              "dupsTested": 0,
+              "dupsDropped": 0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "command": {
+    "find": "jobs",
+    "filter": {
+      "tenant_id": "tenant-alpha",
+      "is_claimable": true,
+      "claimable_at": {
+        "$lte": "2026-12-06 04:16:52.510000"
+      }
+    },
+    "sort": {
+      "priority": -1,
+      "claimable_at": 1,
+      "created_at": 1
+    },
+    "$db": "datastride"
+  },
+  "serverInfo": {
+    "host": "b4935d0d0952",
+    "port": 27017,
+    "version": "7.0.48",
+    "gitVersion": "6937736f0539a5d4c8edb2970255b9369cb385a5"
+  },
+  "serverParameters": {
+    "internalQueryFacetBufferSizeBytes": 104857600,
+    "internalQueryFacetMaxOutputDocSizeBytes": 104857600,
+    "internalLookupStageIntermediateDocumentMaxSizeBytes": 104857600,
+    "internalDocumentSourceGroupMaxMemoryBytes": 104857600,
+    "internalQueryMaxBlockingSortMemoryUsageBytes": 104857600,
+    "internalQueryProhibitBlockingMergeOnMongoS": 0,
+    "internalQueryMaxAddToSetBytes": 104857600,
+    "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": 104857600,
+    "internalQueryFrameworkControl": "forceClassicEngine"
+  },
+  "ok": 1.0,
+  "$clusterTime": {
+    "clusterTime": "Timestamp(1796530612, 26)",
+    "signature": {
+      "hash": "b'\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00'",
+      "keyId": 0
+    }
+  },
+  "operationTime": "Timestamp(1796530612, 26)"
+}

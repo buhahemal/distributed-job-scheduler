@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Same as `make test`: copies .env.example -> .env, starts MongoDB
+      # (single-node replica set) and runs pytest in the `tests` container.
+      - name: Run test suite
+        run: make test
+
+      - name: Show MongoDB logs on failure
+        if: failure()
+        run: docker compose logs mongo
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v
