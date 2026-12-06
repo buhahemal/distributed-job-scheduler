@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   static-and-security:
     name: Lint, Typecheck, Security & Dependency Audit
@@ -38,7 +41,10 @@ jobs:
       - name: Dependency CVE audit (pip-audit)
         run: pip-audit
 
+      # Optional: enable with repo variable ENABLE_GITLEAKS=true
+      # (gitleaks-action may require a license on some accounts)
       - name: Secret scan (Gitleaks)
+        if: ${{ vars.ENABLE_GITLEAKS == 'true' }}
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -57,7 +63,7 @@ jobs:
         run: |
           docker rm -f mongo-ci || true
           docker run -d --name mongo-ci -p 27017:27017 mongo:7 mongod --replSet rs0 --bind_ip_all
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if docker exec mongo-ci mongosh --quiet --eval "try { rs.status().ok } catch(e) { rs.initiate({_id:'rs0', members:[{_id:0, host:'127.0.0.1:27017'}]}).ok }" | grep -q 1; then
               break
             fi
@@ -81,8 +87,10 @@ jobs:
           POLL_MAX_MS: "30"
         run: pytest -v -m "not stress" --cov=app --cov-report=xml --cov-report=term-missing
 
-      - name: Optional SonarQube Scan (requires SONAR_TOKEN + SONAR_HOST_URL)
-        if: ${{ vars.SONAR_HOST_URL != '' && secrets.SONAR_TOKEN != '' }}
+      # Do NOT use secrets.* inside if: — GitHub rejects the workflow at parse time
+      # (no jobs queued, "workflow file issue"). Gate with a public repo variable instead.
+      - name: Optional SonarQube Scan
+        if: ${{ vars.ENABLE_SONAR == 'true' }}
         uses: SonarSource/sonarqube-scan-action@v4
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

@@ -124,3 +124,16 @@ CI configuration lives in `.github/workflows/ci.yml` and SonarQube configuration
 - Fairness over small claim samples has higher variance; 1,000-claim test is the normative check.
 - Cron catch-up uses the latest missed tick only.
 - `/metrics` is authenticated but globally scoped (any valid tenant key).
+
+## Improvements
+
+Measured on local Docker (one claimer, `tests/performance/test_queue_throughput.py`):
+
+| Jobs | Submit | Complete | Claim p95 |
+|---|---|---|---|
+| 1,000 | 175 jobs/s | 36 jobs/s | 20.5 ms |
+| 10,000 | 157 jobs/s | 36 jobs/s | 22.1 ms |
+
+Known limits (projected, not benchmarked): keep workers at or below 16 until fair-scheduling compare-and-swap is reworked, and expect index memory pressure above roughly 5 million stored jobs.
+
+Planned improvements (partial claim index, TTL retention, atomic fair scheduling, batched DAG cascade, atomic rate limit, time-ordered IDs, async worker pool) are listed with their projected impact in [SCALING.md](SCALING.md).
