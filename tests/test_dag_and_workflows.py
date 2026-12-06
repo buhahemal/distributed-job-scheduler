@@ -87,20 +87,22 @@ async def test_parents_finishing_together_unblock_child_once() -> None:
     assert child is not None
     assert child["status"] == "blocked"
 
-    # Claim and succeed both parents concurrently
+    # Claim each parent by id so concurrent finishers cannot steal siblings.
     async def finish_parent(key: str) -> None:
-        # Keep claiming until we get this parent
-        for _ in range(20):
-            job = await claiming_service.claim_next_job(f"w-{key}")
-            if job and str(job["_id"]) == key_to_id[key]:
-                await claiming_service.complete_success(
-                    str(job["_id"]), int(job["fencing_token"]), f"w-{key}", {"ok": key}
-                )
+        job_id = key_to_id[key]
+        worker = f"w-{key}"
+        for _ in range(100):
+            stored = await db.jobs.find_one({"_id": job_id})
+            if stored and stored["status"] == "succeeded":
                 return
-            if job:
-                await claiming_service.complete_success(
-                    str(job["_id"]), int(job["fencing_token"]), f"w-{key}", {"other": True}
-                )
+            job = await claiming_service.claim_job_by_id(job_id, worker)
+            if job is None:
+                await asyncio.sleep(0.02)
+                continue
+            await claiming_service.complete_success(
+                job_id, int(job["fencing_token"]), worker, {"ok": key}
+            )
+            return
         raise AssertionError(f"parent {key} not claimed")
 
     await asyncio.gather(finish_parent("p1"), finish_parent("p2"))
@@ -153,9 +155,8 @@ async def test_cascade_cancel_hold_continue() -> None:
             ]
         ),
     )
-    root = await claiming_service.claim_next_job("failer")
+    root = await claiming_service.claim_job_by_id(ids["root"], "failer")
     assert root is not None
-    assert str(root["_id"]) == ids["root"]
     await claiming_service.complete_failure(
         str(root["_id"]),
         int(root["fencing_token"]),
@@ -185,9 +186,8 @@ async def test_cascade_cancel_hold_continue() -> None:
             ]
         ),
     )
-    p = await claiming_service.claim_next_job("hold-w")
+    p = await claiming_service.claim_job_by_id(ids2["p"], "hold-w")
     assert p is not None
-    assert str(p["_id"]) == ids2["p"]
     await claiming_service.complete_failure(
         str(p["_id"]), int(p["fencing_token"]), "hold-w", "x", permanent=True
     )
@@ -198,15 +198,11 @@ async def test_cascade_cancel_hold_continue() -> None:
 
     await claiming_service.replay_dlq(tenant, ids2["p"])
     p2 = None
-    for _ in range(20):
-        job = await claiming_service.claim_next_job("hold-w2")
-        assert job is not None
-        if str(job["_id"]) == ids2["p"]:
-            p2 = job
+    for _ in range(100):
+        p2 = await claiming_service.claim_job_by_id(ids2["p"], "hold-w2")
+        if p2 is not None:
             break
-        await claiming_service.complete_success(
-            str(job["_id"]), int(job["fencing_token"]), "hold-w2", {"skip": True}
-        )
+        await asyncio.sleep(0.02)
     assert p2 is not None
     await claiming_service.complete_success(
         str(p2["_id"]), int(p2["fencing_token"]), "hold-w2", {"ok": True}
@@ -233,15 +229,11 @@ async def test_cascade_cancel_hold_continue() -> None:
         ),
     )
     p = None
-    for _ in range(20):
-        job = await claiming_service.claim_next_job("cont-w")
-        assert job is not None
-        if str(job["_id"]) == ids3["p"]:
-            p = job
+    for _ in range(100):
+        p = await claiming_service.claim_job_by_id(ids3["p"], "cont-w")
+        if p is not None:
             break
-        await claiming_service.complete_success(
-            str(job["_id"]), int(job["fencing_token"]), "cont-w", {"skip": True}
-        )
+        await asyncio.sleep(0.02)
     assert p is not None
     await claiming_service.complete_failure(
         str(p["_id"]), int(p["fencing_token"]), "cont-w", "x", permanent=True

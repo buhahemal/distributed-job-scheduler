@@ -15,20 +15,17 @@ from tests.helpers import auth, wait_for
 
 
 async def _finish_specific(job_id: str, worker: str, *, fail: bool = False) -> None:
-    for _ in range(50):
-        job = await claiming_service.claim_next_job(worker)
+    """Claim a specific job by id (avoids SFQ races stealing sibling parents)."""
+    for _ in range(100):
+        stored = await get_db().jobs.find_one({"_id": job_id})
+        if stored and stored["status"] in ("succeeded", "dead", "canceled"):
+            return
+
+        job = await claiming_service.claim_job_by_id(job_id, worker)
         if job is None:
-            stored = await get_db().jobs.find_one({"_id": job_id})
-            if stored and stored["status"] in ("succeeded", "dead", "canceled"):
-                return
             await asyncio.sleep(0.02)
             continue
-        if str(job["_id"]) != job_id:
-            # Put non-target jobs back; never "skip-complete" a newly unblocked child.
-            await claiming_service.release_lease_clean(
-                str(job["_id"]), int(job["fencing_token"]), worker
-            )
-            continue
+
         if fail:
             await claiming_service.complete_failure(
                 job_id, int(job["fencing_token"]), worker, "boom", permanent=True

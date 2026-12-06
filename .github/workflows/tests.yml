@@ -14,8 +14,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Same as `make test`: copies .env.example -> .env, starts MongoDB
-      # (single-node replica set) and runs pytest in the `tests` container.
+      # Same as `make test`:
+      # - starts MongoDB replica set via docker compose (required shared state)
+      # - runs pytest in the `tests` container against that MongoDB
+      # API + workers are NOT required here: concurrency/DAG/claim tests call
+      # claiming services directly (ASGI for HTTP). Starting api/workers would
+      # race the suite for the same jobs and make CI flakier.
       - name: Run test suite
         run: make test
 

@@ -216,27 +216,11 @@ async def claim_next_job(
     return None
 
 
-async def _claim_for_tenant(
-    db: AsyncDatabase[Any],
-    *,
-    tenant_id: str,
-    worker_id: str,
-    lease_seconds: float,
-) -> dict[str, Any] | None:
-    now = await get_db_now(db)
-    lease_ms = max(1, int(lease_seconds * 1000))
+def _claim_pipeline(worker_id: str, lease_ms: int) -> list[dict[str, Any]]:
     new_exp = {"$dateAdd": {"startDate": "$$NOW", "unit": "millisecond", "amount": lease_ms}}
     next_attempt = {"$add": ["$attempt_count", 1]}
     can_reclaim_again = {"$lt": [next_attempt, "$max_attempts"]}
-
-    claim_filter = {
-        "tenant_id": tenant_id,
-        "is_claimable": True,
-        "cancel_requested": False,
-        "claimable_at": {"$lte": now},
-        "$expr": {"$lte": ["$claimable_at", "$$NOW"]},
-    }
-    claim_pipeline = [
+    return [
         {
             "$set": {
                 "errors": {
@@ -277,10 +261,52 @@ async def _claim_for_tenant(
         }
     ]
 
+
+async def _claim_for_tenant(
+    db: AsyncDatabase[Any],
+    *,
+    tenant_id: str,
+    worker_id: str,
+    lease_seconds: float,
+) -> dict[str, Any] | None:
+    now = await get_db_now(db)
+    lease_ms = max(1, int(lease_seconds * 1000))
+    claim_filter = {
+        "tenant_id": tenant_id,
+        "is_claimable": True,
+        "cancel_requested": False,
+        "claimable_at": {"$lte": now},
+        "$expr": {"$lte": ["$claimable_at", "$$NOW"]},
+    }
     return await db.jobs.find_one_and_update(
         claim_filter,
-        claim_pipeline,
+        _claim_pipeline(worker_id, lease_ms),
         sort=[("priority", -1), ("claimable_at", 1), ("created_at", 1)],
+        return_document=ReturnDocument.AFTER,
+    )
+
+
+async def claim_job_by_id(
+    job_id: str,
+    worker_id: str,
+    *,
+    db: AsyncDatabase[Any] | None = None,
+    settings: Settings | None = None,
+) -> dict[str, Any] | None:
+    """Atomically claim one specific job by id (for tests and targeted recovery)."""
+    database = db if db is not None else get_db()
+    settings = settings or get_settings()
+    now = await get_db_now(database)
+    lease_ms = max(1, int(settings.lease_seconds * 1000))
+    return await database.jobs.find_one_and_update(
+        {
+            "_id": job_id,
+            "is_claimable": True,
+            "cancel_requested": False,
+            "claimable_at": {"$lte": now},
+            "$expr": {"$lte": ["$claimable_at", "$$NOW"]},
+        },
+        _claim_pipeline(worker_id, lease_ms),
         return_document=ReturnDocument.AFTER,
     )
 
