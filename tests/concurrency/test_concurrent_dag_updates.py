@@ -59,9 +59,7 @@ async def test_parents_finish_together_unblock_once_twenty_rounds() -> None:
                 jobs=[
                     WorkflowJobSpec(key="p1", type="echo", payload={"r": round_i}),
                     WorkflowJobSpec(key="p2", type="echo", payload={"r": round_i}),
-                    WorkflowJobSpec(
-                        key="child", type="echo", payload={}, depends_on=["p1", "p2"]
-                    ),
+                    WorkflowJobSpec(key="child", type="echo", payload={}, depends_on=["p1", "p2"]),
                 ]
             ),
         )
